@@ -45,6 +45,7 @@ class LR_Manage:
         self.ann_lr_ratio = ann_lr_ratio
 
     def adjust_learning_rate(self, optimizer, itr):
+        itr = min(itr, self.max_itr)  # past max_itr the poly term below goes negative -> complex LR
         if itr < self.warm_up_steps:
             now_lr = self.min_lr + (self.base_lr - self.min_lr) * itr / self.warm_up_steps
         else:
@@ -75,7 +76,7 @@ class AverageMeter(object):
         self.avg = 0
         self.sum = 0
         self.cnt = 0
-        self.max = -np.Inf
+        self.max = -np.inf
 
         if self.window > 0:
             self.val_arr = np.zeros(self.window)

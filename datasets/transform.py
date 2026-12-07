@@ -161,8 +161,9 @@ class RandomAffine(object):
         """
         if ret is None:
             ret = self.get_params(self.degrees, self.translate, self.scale, self.shear, voxel.shape[-2:])
-        voxel = TF.affine(voxel, *ret, fillcolor=self.fillcolor)
-        image = TF.affine(image, *ret, fillcolor=self.fillcolor)
+        # torchvision >= 0.13 removed `fillcolor`; `fill` exists since 0.9
+        voxel = TF.affine(voxel, *ret, fill=self.fillcolor)
+        image = TF.affine(image, *ret, fill=self.fillcolor)
         return voxel, image, ret
 
     def __repr__(self):

@@ -9,7 +9,7 @@ import argparse
 import logging
 
 from utils import setup_logging, AverageMeter, VideoWriter
-from config import cfg
+from config import cfg, update_config_from_file
 from models import build_model, load_model
 from datasets import multibatch_collate_fn, build_dataset
 
@@ -24,20 +24,25 @@ def parse_args():
                         type=str,
                         help='checkpoint to test the network')
     parser.add_argument('--results', default='results', type=str, help='result directory')
-    parser.add_argument('--gpu', default='8', type=str, help='set gpu id to test the network')
+    parser.add_argument('--cfg', default='', type=str, help='optional YAML file that overrides config.py')
+    parser.add_argument('--imset', default='event_test.txt', type=str,
+                        help='video list inside cfg.DATA.ROOT, e.g. event_camera_test.txt')
+    # Leave --gpu unset under a job scheduler (e.g. gpupool) that already sets CUDA_VISIBLE_DEVICES.
+    parser.add_argument('--gpu', default=None, type=str, help='if given, sets CUDA_VISIBLE_DEVICES')
 
     return parser.parse_args()
 
 
 def main(args):
     # Use CUDA
-    os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+    if args.gpu is not None:
+        os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
     cuda = torch.cuda.is_available()
     device = torch.device("cuda" if cuda else "cpu")
     # Data
     print('==> Preparing dataset')
 
-    testset = build_dataset(cfg, 'val', imset='event_test.txt')
+    testset = build_dataset(cfg, 'val', imset=args.imset)
     testloader = data.DataLoader(testset, batch_size=1, shuffle=False, num_workers=4, collate_fn=multibatch_collate_fn)
 
     # Model
@@ -145,6 +150,12 @@ def test(testloader, model, device, warmup_clip=1):
 
                 vid_writer.write(f'{i:05d}.png', out, original_size)
 
+                # The attention tensors grow every 5 frames, so cached blocks are rarely reusable: on an 8 GB
+                # laptop (Windows) the cache reached 21 GiB reserved vs 0.7 GiB allocated at frame 221 of
+                # EOS 00147 and CUDA ran out of memory. Releasing unused cached blocks does not change outputs.
+                if i % 20 == 0:
+                    torch.cuda.empty_cache()
+
             torch.cuda.empty_cache()
             frame_cnt += T - 1
         torch.cuda.empty_cache()
@@ -154,6 +165,8 @@ def test(testloader, model, device, warmup_clip=1):
 
 if __name__ == '__main__':
     args = parse_args()
+    if args.cfg:
+        update_config_from_file(args.cfg)
 
     data_name = cfg.DATA.VAL.DATASET_NAME
     print('==> Test dataset: {}'.format(cfg.DATA.VAL.DATASET_NAME))
@@ -169,7 +182,7 @@ if __name__ == '__main__':
         ckp_dir = args.checkpoint
         ckp_list = os.listdir(ckp_dir)
         for ckp in ckp_list:
-            args.checkpoint = os.path.join(ckp_dir, ckp_list)
+            args.checkpoint = os.path.join(ckp_dir, ckp)
             main(args)
     else:
         main(args)

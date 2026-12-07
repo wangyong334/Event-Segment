@@ -19,10 +19,9 @@ import time
 
 from datasets import build_dataset, multibatch_collate_fn
 from utils import Loss, AverageMeter, LR_Manage, setup_logging, setup_seed
-from config import cfg
+from config import cfg, update_config_from_file
 
 from models import build_model, load_model, load_checkpoint
-from spikingjelly.clock_driven import functional
 
 
 def parse_args():
@@ -33,7 +32,9 @@ def parse_args():
 
     parser.add_argument('--exp_name', default='ecos', help='exp name')
     parser.add_argument('--log_dir', default='logs/', help='log_dir file')
-    parser.add_argument('--gpu', type=str, default='8', help='gpu id')
+    parser.add_argument('--cfg', default='', help='optional YAML file that overrides config.py, e.g. configs/eos.yaml')
+    # Leave --gpu unset under a job scheduler (e.g. gpupool) that already sets CUDA_VISIBLE_DEVICES.
+    parser.add_argument('--gpu', type=str, default=None, help='if given, sets CUDA_VISIBLE_DEVICES')
 
     return parser.parse_args()
 
@@ -159,7 +160,7 @@ def train(args, model, train_dataloader, optimizer, device, summary_writer, star
                         f'Phase: {phase} Epoch: [{epoch + 1} | {cfg.TRAIN.EPOCH}] | Iter: [{log_iter[phase]} | {all_iter[phase]}] | '
                         + desc)
 
-                if (log_iter[phase]) % cfg.TRAIN.SKIP_SAVE == 0:
+                if log_iter[phase] % cfg.TRAIN.SKIP_SAVE == 0 or log_iter[phase] >= max_itr:
                     # save model
                     model_path = os.path.join(args.checkpoint_dir, "checkpoint_iter{}.pth".format(log_iter[phase]))
                     torch.save(
@@ -174,9 +175,17 @@ def train(args, model, train_dataloader, optimizer, device, summary_writer, star
                         }, model_path)
                     logger.info("Backup model at: {}".format(model_path))
 
+                # Stop exactly at cfg.TRAIN.ITER. The epoch loop alone overshoots (e.g. 63 x 635 = 40005 iters),
+                # and past max_itr the poly LR schedule used to turn complex and crash AdamW.
+                if log_iter[phase] >= max_itr:
+                    logger.info('Reached cfg.TRAIN.ITER = {}, training finished.'.format(max_itr))
+                    return
+
 
 if __name__ == "__main__":
     args = parse_args()
+    if args.cfg:
+        update_config_from_file(args.cfg)
 
     # Set seed
     setup_seed(args.seed)
@@ -225,6 +234,7 @@ if __name__ == "__main__":
     logger.info('Arguments: {}'.format(args))
     logger.info('Experiment: {}'.format(args.exp_name))
 
-    os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
+    if args.gpu is not None:
+        os.environ['CUDA_VISIBLE_DEVICES'] = args.gpu
 
     main()

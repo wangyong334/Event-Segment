@@ -1,0 +1,58 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# ---------- 训练 / 推理产物 ----------
+# train.py 默认 --log_dir logs/（里面有 checkpoints、tensorboard、脚本备份）
+logs/
+runs/
+# inference.py 默认 --results results/
+results/
+checkpoint/
+checkpoints/
+checkpoints_official/
+output/
+outputs/
+# 任务池的日志、自己写的运行脚本输出
+run/*.log
+*.log
+# 权重文件
+*.pth
+*.pt
+*.ckpt
+*.tar
+# tensorboard
+events.out.tfevents.*
+
+# ---------- 数据（体积大，不进 git） ----------
+# 注意：datasets/ 是代码目录，不能忽略；datasets/mask_palette.png 是推理要用的调色板，要保留
+EventData/
+davis_event/
+data/
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.gz
+*.zip
+
+# ---------- 编辑器 / 系统 ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- 本地私密配置 ----------
+# 服务器账号、地址、任务池用法，只留在本机，不推到 GitHub
+工具说明/
+.env
+*.local.yaml
+.claude/settings.local.json

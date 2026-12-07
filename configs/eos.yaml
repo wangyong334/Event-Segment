@@ -1,0 +1,7 @@
+# EOS (real-world) dataset, paper settings (config.py defaults: 20-frame clips, 384x384, 40k iters, lr 2e-4).
+# Paths are relative to the repo root; run train.py / inference.py from there.
+# 20-frame clips need ~13.4 GiB GPU memory (measured), so use a 24 GB card (e.g. RTX 4090).
+DATA:
+  ROOT: data/EventData
+  VAL:
+    DATASET_NAME: EOS

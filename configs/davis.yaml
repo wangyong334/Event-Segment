@@ -1,0 +1,5 @@
+# Event-DAVIS (v2e-simulated DAVIS 2017) dataset, paper settings.
+DATA:
+  ROOT: data/davis_event
+  VAL:
+    DATASET_NAME: DAVIS_Event

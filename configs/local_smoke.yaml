@@ -1,0 +1,10 @@
+# Quick local check that training runs end to end on an 8 GB laptop GPU (RTX 5060 Laptop).
+# NOT the paper setting: 8-frame clips (~5.4 GiB) instead of 20 (~13.4 GiB), and only 20 iterations.
+DATA:
+  ROOT: data/EventData
+  TRAIN:
+    FRAMES_PER_CLIP: 8
+TRAIN:
+  ITER: 20
+  SKIP_SAVE: 10
+  NUM_WORKER: 2
